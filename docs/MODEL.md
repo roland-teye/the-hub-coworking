@@ -256,6 +256,7 @@ erDiagram
     PLAN {
         bigint  plan_id PK
         text    code UK "FLEX, RESIDENT, STUDIO, VIRTUAL"
+        text    name
         text    category "PHYSICAL or VIRTUAL"
         boolean includes_desk_access
         boolean includes_business_address
@@ -313,6 +314,7 @@ erDiagram
         text   full_name
         citext email UK
         text   role
+        boolean is_active
     }
     AUDIT_ENTRY {
         bigint    audit_id PK

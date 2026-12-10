@@ -177,6 +177,7 @@ Row numbers refer to `booking_id` in `data/bookings.csv` unless stated otherwise
 - **Decision:** Notes are not stored as columns on the member. The choice between (b)
   and (c) is argued in the design rationale.
 - **Why:** The notes vary in shape and no business question depends on them (F-9).
+
 ### A-14. Can a booking cover more than one hour?
 
 - **Options:** (a) one row per booked hour, as in the export; (b) a booking with a start
@@ -187,6 +188,33 @@ Row numbers refer to `booking_id` in `data/bookings.csv` unless stated otherwise
   cancels or disputes it as one. With (a), cancelling it means changing three rows that
   could disagree. The no-double-booking rule then becomes "no two active bookings for the
   same resource overlap in time"
+
+  ### A-15. Should the database refuse bookings outside opening hours?
+
+- **Options:** (a) a CHECK constraint allowing only weekdays from 09:00 to 17:00;
+  (b) enforce only whole hours within one day, and leave opening hours to the
+  booking screen.
+- **Decision:** (b).
+- **Why:** Whole hours and no double-booking are rules the business stated as absolute.
+  Opening hours are a policy that changes (late openings, events, holidays), and a
+  CHECK constraint would need a schema change each time. Utilization (R-1) still
+  measures against weekday 09:00 to 17:00 hours as defined in A-10. If opening hours
+  must be enforced later, they belong in a table of their own that the booking trigger
+  reads.
+
+  ### A-16. Can a virtual-office member book meeting rooms?
+
+- **What the brief says:** the plan includes a business address and mail handling
+  "but no physical desk". It says nothing about meeting rooms.
+- **Options:** (a) virtual-office members may book meeting rooms; (b) they may book
+  nothing.
+- **Decision:** (a). Desks are refused by the booking trigger because the plan has no
+  desk access. Rooms are allowed, and with no included room hours every room hour is
+  charged at the plan's extra-hour rate. *To confirm.*
+- **Why:** The brief only rules out the desk. Virtual-office members commonly need a room
+  to meet clients at the address they use, and charging per hour fits the existing
+  overage price. If the manager chooses (b), it is a new `includes_room_access` flag on
+  the plan and one extra check in the trigger, not a change to any table's structure.
 
 ## 4. Conceptual ERD
  
@@ -363,6 +391,7 @@ database, not left to the application.
 | A plan has at most one price version at any date. | I-2 | Exclusion constraint on plan and date range. |
 | Email is unique regardless of letter case. | F-2, A-7 | `citext` with a unique constraint. |
 | One invoice per member per billing month. | F-6 | Unique constraint on member and month. |
+| A booking needs a plan held on the booking date, an active resource, and desk access to book a desk. | R-8, A-12 | Trigger on `booking` (the rule spans several tables, so a CHECK cannot express it). |
 | A note is about exactly one member or one company. | A-13 | Check constraint. |
 | Amounts, hours and quantities are not negative. | — | Check constraints. |
  

@@ -394,6 +394,10 @@ database, not left to the application.
 | A booking needs a plan held on the booking date, an active resource, and desk access to book a desk. | R-8, A-12 | Trigger on `booking` (the rule spans several tables, so a CHECK cannot express it). |
 | A note is about exactly one member or one company. | A-13 | Check constraint. |
 | Amounts, hours and quantities are not negative. | — | Check constraints. |
+| An invoice charges the monthly fee once. | I-3 | Partial unique index on `invoice_line`. |
+| A paid invoice is never deleted. | I-3 | Trigger on `invoice`. |
+| Every change to bookings, prices, memberships and invoices names the staff member who made it. | R-7, A-11 | Audit trigger; a change without a staff member is refused. |
+| The audit trail cannot be changed or deleted. | R-7 | Trigger on `audit_entry`. |
  
 ### How the history and audit needs are met
  
@@ -403,5 +407,5 @@ database, not left to the application.
 | What did that plan cost then? | The `plan_version` row valid on that date. |
 | Why does January's invoice differ from February's? | Each invoice points to the `plan_version` it charged, and its lines show the amounts. |
 | What happened to a disputed booking? | The booking is never deleted; its status shows a cancellation, and the audit entries show every change. |
-| Who changed a booking or a price, and when? | `audit_entry`, written by database triggers so no change can skip it. |
+| Who changed a booking or a price, and when? | `audit_entry`, written by database triggers. The application names the staff member for each transaction, and a change that names no one is refused. |
  

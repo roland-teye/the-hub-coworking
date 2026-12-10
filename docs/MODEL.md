@@ -188,8 +188,189 @@ Row numbers refer to `booking_id` in `data/bookings.csv` unless stated otherwise
   could disagree. The no-double-booking rule then becomes "no two active bookings for the
   same resource overlap in time"
 
----
-
 ## 4. Conceptual ERD
-
+ 
+The conceptual model shows the things the business cares about and how they relate,
+without attributes or database details.
+ 
+```mermaid
+erDiagram
+    COMPANY        |o--o{ MEMBER          : "employs"
+    MEMBER         ||--o{ MEMBERSHIP      : "holds over time"
+    PLAN           ||--o{ MEMBERSHIP      : "is held in"
+    PLAN           ||--|{ PLAN_VERSION    : "is priced by"
+    MEMBER         ||--o{ BOOKING         : "makes"
+    RESOURCE       ||--o{ BOOKING         : "is reserved by"
+    MEMBER         ||--o{ INVOICE         : "is billed by"
+    PLAN_VERSION   ||--o{ INVOICE         : "is charged on"
+    INVOICE        ||--|{ INVOICE_LINE    : "itemises"
+    STAFF          ||--o{ AUDIT_ENTRY     : "makes change"
+    MEMBER         |o--o{ NOTE            : "is described by"
+    COMPANY        |o--o{ NOTE            : "is described by"
+```
+ 
+### Entities in business terms
+ 
+| Entity | What it is | Requirement it serves |
+|---|---|---|
+| Company | An organisation some members belong to, which may be invoiced. | A-9 |
+| Member | A person who holds a membership and books space. | R-2, R-3, I-7 |
+| Plan | A kind of membership (FLEX, RESIDENT, STUDIO, and later VIRTUAL OFFICE). | R-8, A-12 |
+| Plan version | The price and included hours of a plan for a period of time. A price change creates a new version; old versions are never changed. | I-2, R-7 |
+| Membership | A period during which a member held a plan. A plan change ends one period and starts the next. | R-4, R-5, I-1 |
+| Resource | A bookable room or desk. | R-1, I-6 |
+| Booking | A member's reservation of one resource for a period of whole hours. Cancelled bookings are kept. | R-1, R-3, R-6, I-4 |
+| Invoice | A monthly bill to a member, fixed to the plan version it charged. | R-2, R-4, I-3 |
+| Invoice line | One charged item on an invoice: the monthly fee, or extra room hours. | R-4, F-11 |
+| Staff | A person who works at The Hub and makes changes in the system. | R-7, A-11 |
+| Audit entry | A record of one change: what changed, the old and new values, who and when. | R-7, I-5 |
+| Note | A free-form note about a member or a company. Its final home is decided in the design rationale (A-13). | R-9 |
+ 
+### Reading the cardinalities
+ 
+- A member may belong to **no company or one** (`|o`), and a company may have many members.
+- A member has **many memberships over time** but, at any one date, at most one. That
+  "one at a time" rule cannot be drawn in an ERD; it is enforced in the schema.
+- A plan has **at least one** version (`|{`): a plan without a price cannot be sold.
+- An invoice has **at least one** line (the monthly fee).
+- A booking belongs to exactly one member and one resource.
+ 
 ## 5. Logical ERD
+ 
+The logical model adds attributes, keys and the rules each table must enforce. Names
+are in `snake_case` as they will appear in PostgreSQL.
+ 
+```mermaid
+erDiagram
+    COMPANY {
+        bigint company_id PK
+        text   name UK
+    }
+    MEMBER {
+        bigint member_id PK
+        bigint company_id FK "nullable"
+        text   full_name
+        citext email UK "case-insensitive"
+        date   joined_on
+    }
+    PLAN {
+        bigint  plan_id PK
+        text    code UK "FLEX, RESIDENT, STUDIO, VIRTUAL"
+        text    category "PHYSICAL or VIRTUAL"
+        boolean includes_desk_access
+        boolean includes_business_address
+        boolean includes_mail_handling
+    }
+    PLAN_VERSION {
+        bigint  plan_version_id PK
+        bigint  plan_id FK
+        numeric monthly_fee_ghs
+        int     included_room_hours
+        numeric extra_room_hour_ghs
+        date    valid_from
+        date    valid_to "nullable = current"
+    }
+    MEMBERSHIP {
+        bigint membership_id PK
+        bigint member_id FK
+        bigint plan_id FK
+        date   valid_from
+        date   valid_to "nullable = current"
+    }
+    RESOURCE {
+        bigint  resource_id PK
+        text    name UK
+        text    resource_type "ROOM or DESK"
+        boolean is_active
+    }
+    BOOKING {
+        bigint    booking_id PK
+        bigint    member_id FK
+        bigint    resource_id FK
+        timestamp starts_at "on the hour"
+        timestamp ends_at "on the hour, after starts_at"
+        text      status "ACTIVE or CANCELLED"
+        timestamp created_at
+    }
+    INVOICE {
+        bigint    invoice_id PK
+        text      invoice_no UK
+        bigint    member_id FK
+        bigint    plan_version_id FK "plan charged"
+        date      billing_month "first day of month"
+        timestamp raised_at
+        text      status "ISSUED or PAID"
+    }
+    INVOICE_LINE {
+        bigint  invoice_id PK, FK
+        int     line_no PK
+        text    line_type "MONTHLY_FEE or EXTRA_ROOM_HOURS"
+        numeric quantity
+        numeric unit_price_ghs
+    }
+    STAFF {
+        bigint staff_id PK
+        text   full_name
+        citext email UK
+        text   role
+    }
+    AUDIT_ENTRY {
+        bigint    audit_id PK
+        text      table_name
+        text      row_key
+        text      action "INSERT, UPDATE or DELETE"
+        jsonb     old_values
+        jsonb     new_values
+        bigint    changed_by FK "staff_id"
+        timestamp changed_at
+    }
+    NOTE {
+        bigint    note_id PK
+        bigint    member_id FK "nullable"
+        bigint    company_id FK "nullable"
+        text      body
+        bigint    written_by FK "staff_id"
+        timestamp written_at
+    }
+ 
+    COMPANY      |o--o{ MEMBER       : "employs"
+    MEMBER       ||--o{ MEMBERSHIP   : "holds"
+    PLAN         ||--o{ MEMBERSHIP   : "held in"
+    PLAN         ||--|{ PLAN_VERSION : "priced by"
+    MEMBER       ||--o{ BOOKING      : "makes"
+    RESOURCE     ||--o{ BOOKING      : "reserved by"
+    MEMBER       ||--o{ INVOICE      : "billed by"
+    PLAN_VERSION ||--o{ INVOICE      : "charged on"
+    INVOICE      ||--|{ INVOICE_LINE : "itemises"
+    STAFF        ||--o{ AUDIT_ENTRY  : "makes"
+    STAFF        ||--o{ NOTE         : "writes"
+    MEMBER       |o--o{ NOTE         : "about"
+    COMPANY      |o--o{ NOTE         : "about"
+```
+ 
+### Rules the schema must enforce
+ 
+These come from the requirements and the ambiguity log. Each one is enforced by the
+database, not left to the application.
+ 
+| Rule | Source | How (planned) |
+|---|---|---|
+| No two active bookings for the same resource overlap in time. | R-6, A-4, A-14 | Exclusion constraint on resource and time range, for active bookings only. |
+| Bookings start and end on the hour, and end after they start. | F-13, A-14 | Check constraints. |
+| A member holds at most one plan at any date. | R-5, I-1 | Exclusion constraint on member and date range. |
+| A plan has at most one price version at any date. | I-2 | Exclusion constraint on plan and date range. |
+| Email is unique regardless of letter case. | F-2, A-7 | `citext` with a unique constraint. |
+| One invoice per member per billing month. | F-6 | Unique constraint on member and month. |
+| A note is about exactly one member or one company. | A-13 | Check constraint. |
+| Amounts, hours and quantities are not negative. | — | Check constraints. |
+ 
+### How the history and audit needs are met
+ 
+| Question the business asks | Where the answer lives |
+|---|---|
+| Which plan was a member on, on a date? | The `membership` row whose date range contains that date. |
+| What did that plan cost then? | The `plan_version` row valid on that date. |
+| Why does January's invoice differ from February's? | Each invoice points to the `plan_version` it charged, and its lines show the amounts. |
+| What happened to a disputed booking? | The booking is never deleted; its status shows a cancellation, and the audit entries show every change. |
+| Who changed a booking or a price, and when? | `audit_entry`, written by database triggers so no change can skip it. |
+ 

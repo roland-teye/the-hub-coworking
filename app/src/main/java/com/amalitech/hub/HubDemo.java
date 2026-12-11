@@ -46,7 +46,6 @@ public final class HubDemo {
 
     private void runMemberDemo() {
         printHeading("Members");
-        memberDao.findByEmail(DEMO_EMAIL).ifPresent(leftover -> memberDao.delete(leftover.id()));
         System.out.println("Members in file: " + memberDao.findAll().size());
 
         Member created = memberDao.create(

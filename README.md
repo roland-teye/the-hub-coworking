@@ -32,6 +32,7 @@ docker run --name labdb -e POSTGRES_PASSWORD=<choose a password> -p 5433:5432 -d
 ```
 
 The database is then reachable on `localhost:5433` as user `postgres`.
+Use password chosen here in environment variable password
 
 ## 2. Build the database
 
@@ -97,7 +98,7 @@ Create the test database once:
 ```bash
 docker exec -it labdb psql -U postgres -c "CREATE DATABASE hub_test;"
 ```
-
+assuming the container name from when creating main database.
 Then, with the `HUB_TEST_DB_*` variables loaded:
 
 ```bash

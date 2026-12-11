@@ -8,6 +8,11 @@ import com.amalitech.hub.model.NewMember;
 
 public interface MemberDao {
 
+    /**
+     * Registers a member.
+     *
+     * @throws DuplicateEmailException if another member already uses the email, in any case
+     */
     Member create(NewMember newMember);
 
     Optional<Member> findById(long id);

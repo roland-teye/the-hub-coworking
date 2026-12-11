@@ -21,7 +21,7 @@ import com.amalitech.hub.persistence.MemberHasHistoryException;
 
 public final class HubDemo {
 
-    private static final String STAFF_ID = "1";
+    private static final long STAFF_ID = Long.parseLong("1");
     private static final String DEMO_EMAIL = "ama.boateng@example.com";
     private static final LocalDateTime DISPUTED_HOUR = LocalDateTime.of(2025, 2, 20, 11, 0);
     private static final LocalDateTime FREE_BOOKING_HOUR = LocalDateTime.of(2025, 2, 28, 9, 0);
@@ -39,7 +39,7 @@ public final class HubDemo {
     public static void main(String[] args) {
         DataSource dataSource = DatabaseConfig.fromEnvironment().createDataSource();
         HubDemo demo = new HubDemo(new JdbcMemberDao(dataSource),
-                new JdbcBookingDao(dataSource), Long.parseLong(STAFF_ID));
+                new JdbcBookingDao(dataSource), STAFF_ID);
         demo.runMemberDemo();
         demo.runBookingDemo();
     }
@@ -47,7 +47,7 @@ public final class HubDemo {
     private void runMemberDemo() {
         printHeading("Members");
         memberDao.findByEmail(DEMO_EMAIL).ifPresent(leftover -> memberDao.delete(leftover.id()));
-        System.out.println("Members on file: " + memberDao.findAll().size());
+        System.out.println("Members in file: " + memberDao.findAll().size());
 
         Member created = memberDao.create(
                 new NewMember("Ama Boateng", DEMO_EMAIL, null, LocalDate.of(2025, 3, 1)));

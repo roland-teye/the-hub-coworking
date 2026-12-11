@@ -16,7 +16,7 @@ public interface MemberDao {
     Member create(NewMember newMember);
 
     Optional<Member> findById(long id);
-    
+
     Optional<Member> findByEmail(String email);
 
     List<Member> findAll();

@@ -144,7 +144,12 @@ class JdbcBookingDaoTest {
 
     @Test
     void changeByUnknownStaffMemberIsRefusedAndNotSaved() {
-        NewBooking booking = new NewBooking(zainabId, roomA, FREE_BOOKING_HOUR, FREE_BOOKING_HOUR.plusHours(1));
+        NewBooking booking = new NewBooking(
+            zainabId,
+            roomA,
+            FREE_BOOKING_HOUR,
+            FREE_BOOKING_HOUR.plusHours(1)
+        );
 
         assertThrows(DataAccessException.class,
                 () -> bookingDao.create(booking, UNKNOWN_STAFF_ID));

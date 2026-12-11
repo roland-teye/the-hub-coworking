@@ -50,7 +50,7 @@ public final class JdbcMemberDao implements MemberDao {
                 return toMember(resultSet);
             }
         } catch (SQLException e) {
-            throw translate(e, newMember.email(), "Could not create member " + newMember.email());
+            throw conflictingEmail(e, newMember.email(), "Could not create member " + newMember.email());
         }
     }
 
@@ -88,7 +88,7 @@ public final class JdbcMemberDao implements MemberDao {
             statement.setLong(5, member.id());
             return statement.executeUpdate() == 1;
         } catch (SQLException e) {
-            throw translate(e, member.email(), "Could not update member " + member.id());
+            throw conflictingEmail(e, member.email(), "Could not update member " + member.id());
         }
     }
 
@@ -135,7 +135,7 @@ public final class JdbcMemberDao implements MemberDao {
                 resultSet.getObject("joined_on", LocalDate.class));
     }
 
-    private static RuntimeException translate(SQLException e, String email, String failureMessage) {
+    private static RuntimeException conflictingEmail(SQLException e, String email, String failureMessage) {
         if (SqlStates.UNIQUE_VIOLATION.equals(e.getSQLState())) {
             return new DuplicateEmailException(email, e);
         }
